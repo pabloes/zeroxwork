@@ -109,6 +109,9 @@ crash there must not take the website down with it.
 ## What it does
 
 - Grants the base `ZEROxWORK` role to any linked member.
+- Grants `ZEROxCREATOR` to anyone with a published portfolio item to their
+  name: whoever entered it, plus everyone credited on it who has an account.
+  Nobody hands this one out -- see below.
 - Grants the CRASH CITY roles listed for that user in `discord_role_grants`,
   which an admin fills in by hand from `/admin`.
 - Takes a role back only when the website says so: somebody unlinked, or a
@@ -129,6 +132,28 @@ Four passes, because each catches something the others cannot:
 The queue is the `discord_sync_jobs` table: the website writes a row, the bot
 drains it. It is what makes linking feel immediate; the other passes are the
 backstop for a row that never got written.
+
+### ZEROxCREATOR
+
+The only role read off the website's own data instead of a grant row. The
+question it asks is in `backend/src/constants/portfolio-creator.ts`, which both
+sides import so they cannot drift: a published project whose `createdById` is
+you, or that credits you as a member.
+
+Both halves of that are deliberate. The model draws the distinction -- whoever
+entered the item is not necessarily whoever made the thing -- and a team should
+not come out of it with one creator and four bystanders. The cost is that
+anyone may credit anyone, so crediting an account on a published item hands it
+the role. The role can be given away by crediting, not only earned.
+
+It comes off as soon as the last published item does, which is the half that
+needs the website's help: the periodic passes never remove. So every road that
+can change the answer writes a queue row for everyone the item speaks for --
+publishing and unpublishing, editing the credits, leaving a project, deleting
+one, and `published` edited from `/admin`.
+
+There is nothing to backfill. Set the variable and the next full reconcile
+(fifteen minutes, or a restart) gives the role to everyone who has earned it.
 
 ### When a role is taken away
 
@@ -182,6 +207,7 @@ because Discord answers 403 for those no matter how many times you retry.
 | `DISCORD_GUILD_ID` | yes | `1567562204243562648` for ZEROxWORK.com |
 | `DATABASE_URL` | yes | Same database as the web app |
 | `DISCORD_ROLE_ZEROXWORK` | yes | Base role id |
+| `DISCORD_ROLE_ZEROXCREATOR` | no | Published a portfolio item. Unset means nobody gets it and the portfolio is never queried |
 | `DISCORD_ROLE_CRASH_CITY_PARTICIPANT` | no | Unset means the role is simply not managed |
 | `DISCORD_ROLE_CRASH_CITY_CREATOR` | no | Same |
 | `DISCORD_LOG_CHANNEL_ID` | no | Private channel for moderation logs |

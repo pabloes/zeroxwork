@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { BASE_ROLE_KEY, desiredRoleIds, isNoop, roleDiff, withRemovalPolicy } from '../src/roles.js';
+import { BASE_ROLE_KEY, CREATOR_ROLE_KEY, desiredRoleIds, isNoop, roleDiff, withRemovalPolicy } from '../src/roles.js';
 
 const ROLE_IDS = new Map([
     [BASE_ROLE_KEY, '100'],
     ['crash_city_participant', '200'],
     ['crash_city_creator', '300'],
+    [CREATOR_ROLE_KEY, '400'],
 ]);
 const MANAGED = new Set(ROLE_IDS.values());
 
@@ -22,6 +23,21 @@ describe('desiredRoleIds', () => {
 
     it('gives nothing to someone with no link, which is how unlinking revokes', () => {
         expect(desiredRoleIds(null, ROLE_IDS).size).toBe(0);
+    });
+
+    it('gives ZEROxCREATOR to somebody with a published portfolio item', () => {
+        expect(desiredRoleIds({ grantedRoleKeys: [], publishedCreator: true }, ROLE_IDS))
+            .toEqual(new Set(['100', '400']));
+    });
+
+    it('withholds it from a linked member with nothing published', () => {
+        expect(desiredRoleIds({ grantedRoleKeys: [], publishedCreator: false }, ROLE_IDS))
+            .toEqual(new Set(['100']));
+    });
+
+    it('does not invent it when its own role id is not configured', () => {
+        expect(desiredRoleIds({ grantedRoleKeys: [], publishedCreator: true }, new Map([[BASE_ROLE_KEY, '100']])))
+            .toEqual(new Set(['100']));
     });
 
     it('skips a granted key whose role id is not configured instead of guessing', () => {

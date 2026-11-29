@@ -8,6 +8,8 @@ import { slugify, computeSourceHash } from '../utils/slug.js';
 import { normaliseCredits, CreditError } from '../services/article-credits.js';
 import { updateProjectTranslations, dropProjectTranslations } from '../services/project-translation.js';
 import { notifyAdminNewProject } from '../services/admin-notify.js';
+import { enqueueCreatorSync, enqueueCreatorSyncForProject } from '../services/discord-sync-queue.js';
+import { CREATOR_IDS_SELECT, creatorUserIds } from '../constants/portfolio-creator.js';
 import { SUPPORTED_LANGS } from '../services/deepl.js';
 import {
     validateCover,
@@ -173,6 +175,15 @@ async function resolveTagIds(tagIds: unknown, newTags: unknown): Promise<number[
     }
 
     return [...new Set([...existing, ...created])];
+}
+
+/** The accounts a published item speaks for: whoever entered it, plus credits. */
+async function projectCreatorIds(projectId: number): Promise<number[]> {
+    const project = await prisma.project.findUnique({
+        where: { id: projectId },
+        select: CREATOR_IDS_SELECT,
+    });
+    return creatorUserIds(project);
 }
 
 /** Who to name in the owner's notice, resolved the way the site shows names. */
@@ -436,6 +447,13 @@ router.put('/:id', verifyToken, async (req: any, res: Response) => {
         // worse than nothing: they read as if the prose had never changed.
         if (langChanged) await dropProjectTranslations(existing.id);
 
+        // Re-crediting a live item moves the creator role around, so the
+        // accounts on it before the save are read while they are still there:
+        // somebody dropped from the credits is not in the project afterwards.
+        const creditedBefore = existing.published && membersSent
+            ? await projectCreatorIds(existing.id)
+            : [];
+
         const project = await prisma.project.update({
             where: { id: existing.id },
             data: {
@@ -459,6 +477,10 @@ router.put('/:id', verifyToken, async (req: any, res: Response) => {
             },
             select: LISTED,
         });
+
+        if (existing.published && membersSent) {
+            await enqueueCreatorSync([...creditedBefore, ...await projectCreatorIds(existing.id)]);
+        }
 
         // Only what is live gets translated, and the moment it is live it gets
         // its copies even if this save did not touch the text.
@@ -531,6 +553,12 @@ router.patch('/:id/published', verifyToken, async (req: any, res: Response) => {
             select: LISTED,
         });
 
+        // The ZEROxCREATOR role is read off the portfolio, so going live or
+        // coming down changes who has it: whoever entered the item and
+        // everyone credited on it. The queued row is also the only thing that
+        // can take the role away -- the bot's periodic pass never removes.
+        await enqueueCreatorSyncForProject(project.id);
+
         // Translating and telling the owner both belong to going live.
         if (published) {
             const hash = project.sourceHash ?? computeSourceHash(project.title, project.content);
@@ -569,7 +597,8 @@ router.delete('/:id/members/me', verifyToken, async (req: any, res: Response) =>
     try {
         const mine = await prisma.projectMember.findFirst({
             where: { projectId: id, userId: req.user.id },
-            select: { id: true },
+            // the item's state comes along: whether this credit was worth a role
+            select: { id: true, project: { select: { published: true } } },
         });
         if (!mine) return res.status(404).json({ error: 'You are not a member of this project' });
 
@@ -582,6 +611,11 @@ router.delete('/:id/members/me', verifyToken, async (req: any, res: Response) =>
         }
 
         await prisma.projectMember.delete({ where: { id: mine.id } });
+
+        // Stepping out of a live item may have been this account's last credit,
+        // and the role only ever comes off through the queue.
+        if (mine.project.published) await enqueueCreatorSync([req.user.id]);
+
         res.json({ removed: 1 });
     } catch (error: any) {
         res.status(500).json({ message: 'Error leaving project', error: error.message });
@@ -606,7 +640,12 @@ router.delete('/:id', verifyToken, async (req: any, res: Response) => {
             return res.status(403).json({ error: 'Not authorized to delete this project' });
         }
 
+        // Read before the delete: afterwards there is nobody left to read.
+        const credited = project.published ? await projectCreatorIds(project.id) : [];
+
         await prisma.project.delete({ where: { id: project.id } });
+
+        await enqueueCreatorSync(credited);
         res.json({ message: 'Project deleted' });
     } catch (error: any) {
         res.status(500).json({ message: 'Error deleting project', error: error.message });

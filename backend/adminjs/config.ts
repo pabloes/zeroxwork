@@ -8,7 +8,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import PasswordsFeature from '@adminjs/passwords';
 import { GRANTABLE_ROLES } from '../src/constants/discord-roles';
-import { enqueueDiscordSyncForUser } from '../src/services/discord-sync-queue';
+import { enqueueCreatorSyncForProject, enqueueDiscordSyncForUser } from '../src/services/discord-sync-queue';
 
 /**
  * Granting or revoking a role here has to reach the bot, which is a separate
@@ -21,6 +21,19 @@ const queueGrantChange = async (response: any, _request: any, context: any) => {
     }
     return response;
 };
+/**
+ * `published` is editable on a project from here, and the ZEROxCREATOR role is
+ * read off exactly that. Same reason as a grant: the bot is another process,
+ * and a queued row is the only thing that ever takes a role away.
+ */
+const queueProjectCreators = async (response: any, _request: any, context: any) => {
+    const projectId = Number(context?.record?.params?.id ?? response?.record?.params?.id);
+    if (Number.isInteger(projectId)) {
+        await enqueueCreatorSyncForProject(projectId);
+    }
+    return response;
+};
+
 import {Components, componentLoader} from './component-loader';
 import path from "path";
 
@@ -337,6 +350,7 @@ const options:AdminJSOptions =  {
             options: {
                 navigation: { name: 'Portfolio' },
                 actions: {
+                    edit: { after: queueProjectCreators },
                     new: { isAccessible: false },
                     delete: { isAccessible: false },
                     bulkDelete: { isAccessible: false },

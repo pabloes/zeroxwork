@@ -1,7 +1,8 @@
 import { Guild, GuildMember, PermissionFlagsBits } from 'discord.js';
 import type { PrismaClient } from './db';
-import { desiredRoleIds, isNoop, roleDiff, withRemovalPolicy, type RoleDiff } from './roles';
+import { CREATOR_ROLE_KEY, desiredRoleIds, isNoop, roleDiff, withRemovalPolicy, type RoleDiff } from './roles';
 import type { BotConfig } from './config';
+import { creatorProjectWhere } from '../../backend/src/constants/portfolio-creator';
 
 export interface SyncOutcome {
     discordId: string;
@@ -60,7 +61,12 @@ export async function syncMember(
     });
 
     const desired = desiredRoleIds(
-        link ? { grantedRoleKeys: link.user.discordRoles.map((grant) => grant.roleKey) } : null,
+        link
+            ? {
+                grantedRoleKeys: link.user.discordRoles.map((grant) => grant.roleKey),
+                publishedCreator: await isPublishedCreator(prisma, link.userId, config),
+            }
+            : null,
         config.roleIds,
     );
 
@@ -88,6 +94,23 @@ export async function syncMember(
     }
 
     return outcome;
+}
+
+/**
+ * Does this account have a published portfolio item to its name?
+ *
+ * Asked per member, so it is a `findFirst` and not a count: one row is the
+ * whole answer. And not asked at all when the role has no id configured --
+ * then nothing can be done with the answer anyway, and the reconcile walks
+ * every member of the server.
+ */
+async function isPublishedCreator(prisma: PrismaClient, userId: number, config: BotConfig): Promise<boolean> {
+    if (!config.roleIds.has(CREATOR_ROLE_KEY)) return false;
+    const item = await prisma.project.findFirst({
+        where: creatorProjectWhere(userId),
+        select: { id: true },
+    });
+    return item !== null;
 }
 
 async function touchSynced(prisma: PrismaClient, linkId: number): Promise<void> {

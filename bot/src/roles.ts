@@ -17,6 +17,12 @@
 export interface LinkState {
     /** role keys granted by hand in the admin panel */
     grantedRoleKeys: string[];
+    /**
+     * Credited on at least one published portfolio item. Not a grant: the
+     * website reads it off the portfolio every time, so it comes and goes with
+     * the item rather than with somebody's decision.
+     */
+    publishedCreator?: boolean;
 }
 
 export interface RoleDiff {
@@ -26,6 +32,9 @@ export interface RoleDiff {
 
 /** Role key granted by the link itself, with no admin intervention. */
 export const BASE_ROLE_KEY = 'zeroxwork';
+
+/** Role key earned by having a published portfolio item. */
+export const CREATOR_ROLE_KEY = 'zeroxcreator';
 
 /**
  * Which Discord role ids the website says a member should have.
@@ -38,6 +47,11 @@ export function desiredRoleIds(link: LinkState | null | undefined, roleIds: Map<
 
     const baseId = roleIds.get(BASE_ROLE_KEY);
     if (baseId) desired.add(baseId);
+
+    if (link.publishedCreator) {
+        const creatorId = roleIds.get(CREATOR_ROLE_KEY);
+        if (creatorId) desired.add(creatorId);
+    }
 
     for (const key of link.grantedRoleKeys) {
         const id = roleIds.get(key);

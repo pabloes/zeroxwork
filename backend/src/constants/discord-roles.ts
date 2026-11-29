@@ -12,7 +12,11 @@ export interface DiscordRoleDefinition {
     label: string;
     /** environment variable holding the Discord role id */
     env: string;
-    /** granted by the link itself instead of by hand */
+    /**
+     * Earned rather than handed out: the website works it out from what it
+     * already knows -- the link itself, or the portfolio -- so the admin panel
+     * never offers it and there is no grant row behind it.
+     */
     automatic: boolean;
 }
 
@@ -21,6 +25,15 @@ export const DISCORD_ROLES: readonly DiscordRoleDefinition[] = [
         key: 'zeroxwork',
         label: 'ZEROxWORK',
         env: 'DISCORD_ROLE_ZEROXWORK',
+        automatic: true,
+    },
+    {
+        // Earned by having a published portfolio item: whoever entered it, and
+        // anyone credited on it with an account. Derived from the portfolio
+        // itself, so it comes and goes with the item instead of being granted.
+        key: 'zeroxcreator',
+        label: 'ZEROxCREATOR',
+        env: 'DISCORD_ROLE_ZEROXCREATOR',
         automatic: true,
     },
     {

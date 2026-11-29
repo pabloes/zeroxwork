@@ -89,3 +89,82 @@ describe('what the website asks for', () => {
         expect(member.held.has(MEMBER)).toBe(true);
     });
 });
+
+/**
+ * ZEROxCREATOR is not granted, it is read off the portfolio on every pass. So
+ * what matters here is that the bot asks, that it only asks when the role is
+ * configured, and that losing the last published item does not cost the role
+ * on a pass nobody queued -- same rule as every other role.
+ */
+const ZEROXCREATOR = 'role-zeroxcreator';
+
+const withCreator: any = {
+    roleIds: new Map([['zeroxwork', MEMBER], ['crash_city_creator', CREATOR], ['zeroxcreator', ZEROXCREATOR]]),
+};
+const managedWithCreator = new Set([MEMBER, CREATOR, ZEROXCREATOR]);
+
+/** links: discordId -> account id. `creators`: the accounts with a live item. */
+function fakePortfolio(links: Record<string, number>, creators: number[]) {
+    const asked: number[] = [];
+    return {
+        asked,
+        discordLink: {
+            findUnique: async ({ where }: any) => (where.discordId in links
+                ? {
+                    id: 1,
+                    discordId: where.discordId,
+                    userId: links[where.discordId],
+                    user: { discordRoles: [] },
+                }
+                : null),
+            update: async () => ({}),
+        },
+        project: {
+            findFirst: async ({ where }: any) => {
+                const userId = where.OR[0].createdById;
+                asked.push(userId);
+                return creators.includes(userId) ? { id: 7 } : null;
+            },
+        },
+    } as any;
+}
+
+describe('the creator role', () => {
+    it('goes to a linked account with a published portfolio item', async () => {
+        const member = fakeMember('ana', []);
+        const outcome = await syncMember(member, fakePortfolio({ ana: 5 }, [5]), withCreator, managedWithCreator);
+        expect([...member.held].sort()).toEqual([MEMBER, ZEROXCREATOR].sort());
+        expect(outcome.applied.add.sort()).toEqual([MEMBER, ZEROXCREATOR].sort());
+    });
+
+    it('is withheld from a linked account with nothing published', async () => {
+        const member = fakeMember('ana', []);
+        await syncMember(member, fakePortfolio({ ana: 5 }, []), withCreator, managedWithCreator);
+        expect([...member.held]).toEqual([MEMBER]);
+    });
+
+    it('comes off when the website queued the change and the last item is gone', async () => {
+        const member = fakeMember('ana', [MEMBER, ZEROXCREATOR]);
+        const outcome = await syncMember(member, fakePortfolio({ ana: 5 }, []), withCreator, managedWithCreator, true);
+        expect([...member.held]).toEqual([MEMBER]);
+        expect(outcome.applied.remove).toEqual([ZEROXCREATOR]);
+    });
+
+    it('stays on a pass nobody queued, like every other role', async () => {
+        const member = fakeMember('ana', [MEMBER, ZEROXCREATOR]);
+        await syncMember(member, fakePortfolio({ ana: 5 }, []), withCreator, managedWithCreator);
+        expect(member.held.has(ZEROXCREATOR)).toBe(true);
+    });
+
+    it('asks the portfolio for the account the link names, not the Discord id', async () => {
+        const prisma = fakePortfolio({ ana: 5 }, [5]);
+        await syncMember(fakeMember('ana', []), prisma, withCreator, managedWithCreator);
+        expect(prisma.asked).toEqual([5]);
+    });
+
+    it('does not ask at all when the role has no id configured', async () => {
+        const prisma = fakePortfolio({ ana: 5 }, [5]);
+        await syncMember(fakeMember('ana', []), prisma, config, managed);
+        expect(prisma.asked).toEqual([]);
+    });
+});
