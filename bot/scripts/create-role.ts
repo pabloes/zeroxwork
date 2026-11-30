@@ -74,7 +74,9 @@ client.once('clientReady', async () => {
 
         const plan = {
             name: definition.label,
-            color: COLOUR,
+            // `colors`, not the old `color`: discord.js deprecated the flat one
+            // when Discord gave roles their gradient fields.
+            colors: { primaryColor: COLOUR },
             permissions: [] as [],
             hoist: false,
             mentionable: false,
