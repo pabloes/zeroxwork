@@ -112,6 +112,7 @@ const BindDiscord: React.FC = () => {
             {inviting && (
                 <ul className="zx-discord-perks">
                     <li>{t('account.discord.perk_role')}</li>
+                    <li>{t('account.discord.perk_creator')}</li>
                     <li>{t('account.discord.perk_channels')}</li>
                     <li>{t('account.discord.perk_contests')}</li>
                 </ul>

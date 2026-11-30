@@ -69,6 +69,14 @@ const MyProjects: React.FC = () => {
                 <div className="zx-eyebrow" style={{ color: 'var(--zx-orange)' }}>{t('nav.portfolio')}</div>
                 <h1 className="zx-sec-title">{t('nav.my_projects')}</h1>
                 <p className="zx-sec-sub">{t('project.mine_sub')}</p>
+                {/* What publishing is worth on Discord, said where publishing
+                    happens. The role is read off the portfolio, so it arrives
+                    on its own -- there is nothing to ask for, only a Discord
+                    to have linked. */}
+                <p className="zx-sec-note">
+                    {t('project.mine_creator_note')}{' '}
+                    <Link to="/account">{t('project.mine_creator_link')} →</Link>
+                </p>
                 <p>
                     <Link to="/create-project" className="uk-button uk-button-primary">
                         {t('project.create_cta')}

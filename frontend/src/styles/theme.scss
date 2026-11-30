@@ -260,6 +260,17 @@ a:hover {
   line-height: 1.6;
 }
 
+/* Small print under a section's subtitle: worth knowing, not worth saying
+   loudly. The link inside keeps the global anchor colour, which is what makes
+   it stand out against the faint text around it. */
+.zx-sec-note {
+  color: var(--zx-ink-faint);
+  font-size: 13.5px;
+  line-height: 1.6;
+  max-width: 38em;
+  margin-top: 10px;
+}
+
 .zx-more-link {
   font-family: var(--zx-mono);
   font-size: 13px;

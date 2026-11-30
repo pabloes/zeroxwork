@@ -155,6 +155,9 @@ one, and `published` edited from `/admin`.
 There is nothing to backfill. Set the variable and the next full reconcile
 (fifteen minutes, or a restart) gives the role to everyone who has earned it.
 
+The website says so where it is earned: the note on `/my-projects`, the perks
+list in the Discord panel of `/account`, and the toast when an item goes live.
+
 ### When a role is taken away
 
 Only when the website queued it, for the account the row names: reason
@@ -194,10 +197,22 @@ because Discord answers 403 for those no matter how many times you retry.
 2. **Invite it** with the minimum permissions, Manage Roles + View Channels +
    Send Messages, and no Administrator:
    `https://discord.com/oauth2/authorize?client_id=<APP_ID>&scope=bot&permissions=268438528`
-3. **Create the roles** in the server, then enable Developer Mode in Discord
-   (Settings → Advanced) and copy each role id with right click → Copy ID.
+3. **Create the roles**. The bot can do it, with no permissions on the role
+   and already in the right place in the hierarchy:
+
+   ```bash
+   cd bot && npx tsx scripts/create-role.ts zeroxcreator            # dry run
+   cd bot && npx tsx scripts/create-role.ts zeroxcreator --apply    # creates it
+   ```
+
+   It prints the id and the `DISCORD_ROLE_*` line to paste. By hand instead:
+   create it in the server, enable Developer Mode (Settings → Advanced) and
+   copy the id with right click → Copy ID.
 4. **Drag the bot's own role above them** in Server Settings → Roles. This is
    the step everyone forgets, and the symptom is a 403 on every assignment.
+   `scripts/create-role.ts` places what it creates below the bot, so this step
+   is only for roles made by hand. `scripts/list-roles.ts` says which roles are
+   out of reach.
 
 ## Bot environment variables
 
