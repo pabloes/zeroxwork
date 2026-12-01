@@ -5,6 +5,7 @@ import options from "../adminjs/config";
 import initializeDb, { prisma } from './db/index';
 import path, {dirname} from "path";
 import cors from 'cors';
+import compression from 'compression';
 import session from 'express-session';
 import AdminJS from 'adminjs';
 import AdminJSExpress from '@adminjs/express';
@@ -40,6 +41,17 @@ const run = async () => {
     const app = express();
     app.set('trust proxy', 1);
     app.use(requestLogger);
+    // El bundle de la SPA son megas de JavaScript y hoja de estilos que
+    // salian en crudo: en movil con datos la pagina se quedaba en
+    // "Cargando..." hasta agotar la paciencia. Nginx delante no comprime.
+    // El speedtest se queda fuera a proposito, que ahi lo que se mide es
+    // el ancho de banda de verdad y no la habilidad de gzip.
+    app.use(compression({
+        filter: (req, res) => {
+            if (req.path.startsWith('/api/speedtest')) return false;
+            return compression.filter(req, res);
+        },
+    }));
     // body-parser defaults to 100 kb, which a long article overruns: the author
     // then gets an HTML stack trace with a 413 and no idea why saving failed.
     const jsonBodyLimit = process.env.JSON_BODY_LIMIT || '2mb';
@@ -139,7 +151,17 @@ const run = async () => {
     // porque si no la peticion acabaria llevandose el index.html de la SPA.
     app.use(sitemapRoutes());
 
-    app.use(express.static(frontendDistPath));
+    // Vite le pone un hash en el nombre a todo lo que cuelga de /assets, asi
+    // que el fichero nunca cambia de contenido: se puede guardar un ano sin
+    // volver a preguntar. Por defecto express.static manda max-age=0 y el
+    // navegador revalidaba el bundle entero en cada visita.
+    app.use(express.static(frontendDistPath, {
+        setHeaders: (res, filePath) => {
+            if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+                res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            }
+        },
+    }));
 
     // El index.html con las etiquetas OpenGraph de la pieza que se pide, para
     // que un enlace compartido no se vea siempre con el logo de la portada.
