@@ -1,10 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import { WagmiProvider } from 'wagmi'
-import { wagmiConfig } from './wagmi-config'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ConnectKitProvider } from 'connectkit';
 
 // Import UIkit CSS and JS
 import 'uikit/dist/js/uikit.min.js';
@@ -18,17 +15,15 @@ import 'primereact/resources/themes/lara-light-indigo/theme.css';
 
 const queryClient = new QueryClient()
 
+// Wagmi y ConnectKit ya no envuelven la web entera: llegan con Web3Gate alli
+// donde se usa una wallet (components/Web3Gate.tsx). Eran 2,5 MB que se bajaba
+// hasta quien solo venia a leer un articulo.
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <React.StrictMode>
-        <WagmiProvider config={wagmiConfig}>
-            <QueryClientProvider client={queryClient}>
-                <ConnectKitProvider>
-                    <PrimeReactProvider>
-                        <App />
-                    </PrimeReactProvider>
-                </ConnectKitProvider>
-            </QueryClientProvider>
-
-        </WagmiProvider>
+        <QueryClientProvider client={queryClient}>
+            <PrimeReactProvider>
+                <App />
+            </PrimeReactProvider>
+        </QueryClientProvider>
     </React.StrictMode>,
 );

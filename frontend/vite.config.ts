@@ -27,6 +27,12 @@ export default defineConfig({
   plugins: [react(), wasm(),nodePolyFillPlugin, nodeGlobalPolyfillPlugin],
   build: {
     target: 'esnext',
+    // Un solo trozo de 4,4 MB obligaba a bajarselo entero para leer un
+    // articulo. Ahora las paginas viajan por separado (services/routes.ts) y
+    // las wallets solo cuando se usan (components/Web3Gate.tsx); el reparto en
+    // trozos lo decide Rollup siguiendo esos import(), que acierta mas que una
+    // lista a mano y no corre el riesgo de alterar el orden de arranque.
+    chunkSizeWarningLimit: 1500,
     rollupOptions: {
       plugins: [
         nodePolyFillPlugin,

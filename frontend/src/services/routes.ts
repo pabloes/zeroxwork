@@ -1,36 +1,43 @@
-import Landing from "../pages/Landing";
-import BlogList from "../pages/Blog/blog-list";
-import Tools from "../pages/Tools";
-import ToolPage from "../pages/ToolPage";
-import CreateTool from "../pages/CreateTool";
-import EditTool from "../pages/EditTool";
-import MyTools from "../pages/MyTools";
-import Portfolio from "../pages/Portfolio";
-import ProjectPage from "../pages/Project";
-import CreateProject from "../pages/CreateProject";
-import EditProject from "../pages/EditProject";
-import MyProjects from "../pages/MyProjects";
-import Member from "../pages/Member";
-import Members from "../pages/Members";
-import Register from "../pages/Register";
-import ImageUploadPage from "../pages/ImageUploadPage";
-import Login from "../pages/Login";
-import BrainWallet from "../pages/BrainWallet";
-import OldBrainWallet from "../pages/OldBrainWallet";
-import MyImagesPage from "../pages/MyImagesPage";
-import AccountPage from "../pages/Account";
-import ImageUploadedPage from "../pages/ImageUploadedPage";
-import VerifyEmail from "../pages/VerifyEmail";
-import ForgotPassword from "../pages/ForgotPassword";
-import ResetPassword from "../pages/ResetPassword";
-import ConfirmEmail from "../pages/ConfirmEmail";
-import Terms from "../pages/Terms";
-import Privacy from "../pages/Privacy";
-import CreateArticle from "../pages/Blog/create-article";
-import ViewArticle from "../pages/Blog/view-article";
-import EditArticle from "../pages/Blog/edit-article";
-import MyArticles from "../pages/Blog/my-articles";
-import SpeedTest from "../pages/SpeedTest";
+import { lazy } from "react";
+
+// Cada pagina en su propio trozo: quien entra a leer un articulo no se baja el
+// editor, ni las wallets, ni el test de velocidad. Son import() a proposito y
+// no imports de arriba -- un import normal aqui vuelve a meterlo todo en el
+// trozo de entrada, que es justo lo que esto viene a deshacer. El <Suspense>
+// que los espera esta en App.tsx.
+const Landing = lazy(() => import("../pages/Landing"));
+const BlogList = lazy(() => import("../pages/Blog/blog-list"));
+const Tools = lazy(() => import("../pages/Tools"));
+const ToolPage = lazy(() => import("../pages/ToolPage"));
+const CreateTool = lazy(() => import("../pages/CreateTool"));
+const EditTool = lazy(() => import("../pages/EditTool"));
+const MyTools = lazy(() => import("../pages/MyTools"));
+const Portfolio = lazy(() => import("../pages/Portfolio"));
+const ProjectPage = lazy(() => import("../pages/Project"));
+const CreateProject = lazy(() => import("../pages/CreateProject"));
+const EditProject = lazy(() => import("../pages/EditProject"));
+const MyProjects = lazy(() => import("../pages/MyProjects"));
+const Member = lazy(() => import("../pages/Member"));
+const Members = lazy(() => import("../pages/Members"));
+const Register = lazy(() => import("../pages/Register"));
+const ImageUploadPage = lazy(() => import("../pages/ImageUploadPage"));
+const Login = lazy(() => import("../pages/Login"));
+const BrainWallet = lazy(() => import("../pages/BrainWallet"));
+const OldBrainWallet = lazy(() => import("../pages/OldBrainWallet"));
+const MyImagesPage = lazy(() => import("../pages/MyImagesPage"));
+const AccountPage = lazy(() => import("../pages/Account"));
+const ImageUploadedPage = lazy(() => import("../pages/ImageUploadedPage"));
+const VerifyEmail = lazy(() => import("../pages/VerifyEmail"));
+const ForgotPassword = lazy(() => import("../pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("../pages/ResetPassword"));
+const ConfirmEmail = lazy(() => import("../pages/ConfirmEmail"));
+const Terms = lazy(() => import("../pages/Terms"));
+const Privacy = lazy(() => import("../pages/Privacy"));
+const CreateArticle = lazy(() => import("../pages/Blog/create-article"));
+const ViewArticle = lazy(() => import("../pages/Blog/view-article"));
+const EditArticle = lazy(() => import("../pages/Blog/edit-article"));
+const MyArticles = lazy(() => import("../pages/Blog/my-articles"));
+const SpeedTest = lazy(() => import("../pages/SpeedTest"));
 
 export const pageRoutes = [
     {RouteElement:Landing, title:`Welcome`, path:`/`, props:{}},

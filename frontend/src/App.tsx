@@ -1,4 +1,4 @@
-import React, {ReactNode, useEffect} from 'react';
+import React, {ReactNode, Suspense, useEffect} from 'react';
 import { BrowserRouter as Router, Route, Routes,Navigate } from 'react-router-dom';
 import Header from "./components/Header";
 import Footer from "./components/Footer";
@@ -15,6 +15,9 @@ const App: React.FC = () => {
             <div className="app-container">
                 <Header />
                 <div className="main-content">
+                    {/* Las paginas llegan en su propio trozo (services/routes.ts),
+                        asi que hay un momento entre la ruta y su codigo. */}
+                    <Suspense fallback={<PageLoading />}>
                     <Routes>
                         {pageRoutes.map(({RouteElement, path, props, auth}, index)=>( <Route  key={index} path={path} element={<>
                             {auth ? <PrivateRoute>
@@ -26,6 +29,7 @@ const App: React.FC = () => {
                         </>
                         } />))}
                     </Routes>
+                    </Suspense>
                 </div>
                 <Footer/>
                 <CookieBanner/>
@@ -37,6 +41,13 @@ const App: React.FC = () => {
 };
 
 export default App;
+
+// Lo que se ve mientras viaja el trozo de la pagina. Dentro de
+// LanguageProvider, asi que habla el idioma del lector.
+function PageLoading() {
+    const { t } = useTranslation();
+    return <div className="uk-text-center uk-padding">{t("common.loading")}</div>;
+}
 
 function PrivateRoute({ children }: { children: ReactNode }) {
     const { isAuthenticated, isAuthResolved } = useAuth();
