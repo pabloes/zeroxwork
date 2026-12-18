@@ -77,6 +77,15 @@ const Landing: React.FC = () => {
                                     {t('landing.cta_join')} <span className="arr">→</span>
                                 </Link>
                             )}
+                            <a
+                                className="zx-btn zx-btn-ghost"
+                                href={DISCORD_INVITE_URL}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                            >
+                                <DiscordIcon size={18} />
+                                {t('landing.cta_discord')}
+                            </a>
                         </div>
                     </div>
                     <div className="zx-hero-visual">
