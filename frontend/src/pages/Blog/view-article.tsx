@@ -4,7 +4,9 @@ import {api} from "../../services/axios-setup";
 import {useParams, useLocation, Link, Navigate} from 'react-router-dom';
 import PageTitle from "../../components/PageTitle";
 import {useAuth} from "../../context/AuthContext";
-import {useQuery} from "@tanstack/react-query";
+import {useQuery, useMutation, useQueryClient} from "@tanstack/react-query";
+import UIkit from "uikit";
+import {apiErrorMessage} from "../../services/api-error";
 import {getNameAvatarImage} from "../../services/get-name-avatar-image";
 import {authorLabel, type ArticleCredit, type ArticleTag} from "../../services/use-articles";
 import MemberList from "../../components/MemberList";
@@ -62,6 +64,24 @@ const ArticlePage: React.FC = () => {
     const { data: article } = useQuery({
         queryKey: ['article', id], // Unique key based on the article ID
         queryFn: () => fetchArticleById(id as string), // Pass the id to the fetch function
+    });
+
+    // Publish from the draft notice itself. It used to link to /my-articles,
+    // which lists only the viewer's own articles: an admin looking at somebody
+    // else's draft followed it and found nothing to publish.
+    const queryClient = useQueryClient();
+    const publishMutation = useMutation({
+        mutationFn: async (articleId: number) =>
+            (await api.patch(`/blog/articles/${articleId}/published`, {published: true})).data,
+        onSuccess: () => {
+            UIkit.notification(t('article.published_ok'), {status: 'success'});
+            queryClient.invalidateQueries({queryKey: ['article', id]});
+            queryClient.invalidateQueries({queryKey: ['my-articles']});
+            queryClient.invalidateQueries({queryKey: ['blog']});
+        },
+        onError: (error) => {
+            UIkit.notification(apiErrorMessage(error, t, 'article.publish_failed'), {status: 'danger', timeout: 7000});
+        },
     });
 
     if (!article) {
@@ -175,7 +195,14 @@ const ArticlePage: React.FC = () => {
             {article.published === false && (
                 <div className="zx-note zx-note--draft">
                     {t('article.draft_notice')}{' '}
-                    <Link to="/my-articles">{t('article.draft_go_publish')}</Link>
+                    <button
+                        type="button"
+                        className="uk-button uk-button-link"
+                        onClick={() => publishMutation.mutate(article.id)}
+                        disabled={publishMutation.isPending}
+                    >
+                        {t('article.draft_go_publish')}
+                    </button>
                 </div>
             )}
 
