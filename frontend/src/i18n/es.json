@@ -493,6 +493,7 @@
   "article.form.thumbnail_placeholder": "Dirección de la imagen",
   "article.form.thumbnail_alt": "Vista previa de la portada",
   "article.form.category_label": "Categoría:",
+  "article.form.featured": "Marcar como destacado",
   "article.form.category_none": "Sin categoría",
   "article.form.type_label": "Tipo:",
   "article.form.type_post": "Artículo",

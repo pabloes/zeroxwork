@@ -493,6 +493,7 @@
   "article.form.thumbnail_placeholder": "Endereço da imagem",
   "article.form.thumbnail_alt": "Prévia da capa",
   "article.form.category_label": "Categoria:",
+  "article.form.featured": "Marcar como destaque",
   "article.form.category_none": "Sem categoria",
   "article.form.type_label": "Tipo:",
   "article.form.type_post": "Artigo",

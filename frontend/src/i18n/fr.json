@@ -493,6 +493,7 @@
   "article.form.thumbnail_placeholder": "Adresse de l'image",
   "article.form.thumbnail_alt": "Aperçu de la couverture",
   "article.form.category_label": "Catégorie :",
+  "article.form.featured": "Mettre en avant",
   "article.form.category_none": "Sans catégorie",
   "article.form.type_label": "Type :",
   "article.form.type_post": "Article",

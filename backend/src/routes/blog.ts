@@ -364,7 +364,7 @@ router.post('/articles', verifyToken, async (req, res) => {
 // Actualizar un artículo
 router.put('/articles/:id', verifyToken, async (req, res) => {
     const { id } = req.params;
-    const { title, content, thumbnail, embedUrl, embedHeight, categoryId, tagIds, newTags, slug: customSlug, lang, type = 'post', redirectUrl, credits, published } = req.body;
+    const { title, content, thumbnail, embedUrl, embedHeight, categoryId, tagIds, newTags, slug: customSlug, lang, type = 'post', redirectUrl, credits, published, featured } = req.body;
     const userId = (req as any).user.id;
     const userRole = (req as any).user.role;
 
@@ -499,6 +499,9 @@ router.put('/articles/:id', verifyToken, async (req, res) => {
                 // from a client that knows nothing about drafts cannot publish
                 // or unpublish behind the author's back.
                 published: typeof published === 'boolean' ? published : undefined,
+                // Featured puts the article first in every list: only an admin
+                // decides that, and an author's save never touches it.
+                featured: userRole === ROLE.ADMIN && typeof featured === 'boolean' ? featured : undefined,
                 categoryId: categoryId ? Number(categoryId) : null,
                 tags: {
                     set: [], // Disconnect all existing tags

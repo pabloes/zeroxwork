@@ -493,6 +493,7 @@
   "article.form.thumbnail_placeholder": "Image address",
   "article.form.thumbnail_alt": "Cover preview",
   "article.form.category_label": "Category:",
+  "article.form.featured": "Mark as featured",
   "article.form.category_none": "No category",
   "article.form.type_label": "Type:",
   "article.form.type_post": "Article",

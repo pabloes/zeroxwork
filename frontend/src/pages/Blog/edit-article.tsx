@@ -14,6 +14,7 @@ import { apiErrorMessage } from '../../services/api-error';
 import ProjectMediaField from '../../components/editor/ProjectMediaField';
 import { isAllowedVideoUrl, isProjectCategory } from '../../services/project-media';
 import { isToolCategory } from '../../services/tool-fields';
+import { ROLE } from '../../constants/roles';
 
 const SUPPORTED_LANGS = [
     { code: 'es', name: 'Español' },
@@ -45,7 +46,8 @@ const fetchTags = async (): Promise<Tag[]> => {
 const EditArticle: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    useAuth(); // ensure authenticated
+    const { user } = useAuth();
+    const isAdmin = user?.role === ROLE.ADMIN;
 
     // Fetch the article data using useQuery
     const { data: article, isLoading } = useQuery({
@@ -95,6 +97,7 @@ const EditArticle: React.FC = () => {
     // title would break the published URL
     const [autoSlug, setAutoSlug] = useState<boolean>(false);
     const [categoryId, setCategoryId] = useState<number | null>(article?.categoryId || null);
+    const [featured, setFeatured] = useState<boolean>(article?.featured ?? false);
     const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
     const [thumbPickerOpen, setThumbPickerOpen] = useState<boolean>(false);
     const [newTags, setNewTags] = useState<string[]>([]);
@@ -114,6 +117,7 @@ const EditArticle: React.FC = () => {
             setSlug(article.slug || '');
             setLang(article.lang || 'es');
             setCategoryId(article.categoryId || null);
+            setFeatured(article.featured ?? false);
             setSelectedTagIds(article.tags?.map((t: Tag) => t.id) || []);
             setArticleType(article.type || 'post');
             setRedirectUrl(article.redirectUrl || '');
@@ -190,6 +194,8 @@ const EditArticle: React.FC = () => {
             embedUrl: embedUrl || undefined,
             embedHeight: embedHeight || 600,
             categoryId: categoryId || null,
+            // Only an admin sends it; the API ignores it from anybody else anyway.
+            ...(isAdmin ? { featured } : {}),
             tagIds: selectedTagIds,
             newTags: newTags,
             type: articleType,
@@ -324,6 +330,19 @@ const EditArticle: React.FC = () => {
                         </select>
                     </div>
                 </div>
+
+                {isAdmin && (
+                    <div className="uk-margin">
+                        <label>
+                            <input
+                                className="uk-checkbox"
+                                type="checkbox"
+                                checked={featured}
+                                onChange={(e) => setFeatured(e.target.checked)}
+                            /> {t('article.form.featured')}
+                        </label>
+                    </div>
+                )}
 
                 {/* A project has to show itself; a post or a tool does not. */}
                 {isProject && (

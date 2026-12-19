@@ -493,6 +493,7 @@
   "article.form.thumbnail_placeholder": "图片地址",
   "article.form.thumbnail_alt": "封面预览",
   "article.form.category_label": "分类：",
+  "article.form.featured": "标记为精选",
   "article.form.category_none": "无分类",
   "article.form.type_label": "类型：",
   "article.form.type_post": "文章",
