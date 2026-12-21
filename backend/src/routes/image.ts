@@ -18,21 +18,6 @@ const client = new ImageAnnotatorClient();
 const calculateMD5 = (buffer: Buffer): string => {
     return crypto.createHash('md5').update(buffer).digest('hex');
 };
-// Function to move a file across different filesystems
-const moveFile = (src, dest) => {
-    return new Promise((resolve, reject) => {
-        // Copy the file to the destination
-        fs.copyFile(src, dest, (copyErr) => {
-            if (copyErr) return reject(copyErr);
-
-            // After copying, remove the original file
-            fs.unlink(src, (unlinkErr) => {
-                if (unlinkErr) return reject(unlinkErr);
-                resolve();
-            });
-        });
-    });
-};
 const clamOptions = {
     removeInfected:true,
     clamscan: {
@@ -115,10 +100,17 @@ export class ImageRejected extends Error {
     }
 }
 
-function mustBan(detections: any): boolean {
-    return detections?.adult === 'LIKELY' || detections?.adult === 'VERY_LIKELY' ||
-        detections?.violence === 'LIKELY' || detections?.violence === 'VERY_LIKELY' ||
-        detections?.racy === 'LIKELY' || detections?.racy === 'VERY_LIKELY';
+/**
+ * What the content scan refuses, given SafeSearch's verdict.
+ *
+ * "racy" only counts at VERY_LIKELY. It misfires on drawings: an ordinary
+ * neon comic page (fully dressed character, a city, a coffee) scores LIKELY,
+ * and four of five such pages score POSSIBLE. Explicit content is "adult",
+ * which stays at LIKELY, as does violence.
+ */
+export function mustBan(detections: any): boolean {
+    const likely = (level: unknown) => level === 'LIKELY' || level === 'VERY_LIKELY';
+    return likely(detections?.adult) || likely(detections?.violence) || detections?.racy === 'VERY_LIKELY';
 }
 
 export async function storeImageBuffer(buffer: Buffer, size: number, userId: number): Promise<StoredImage> {
@@ -145,25 +137,32 @@ export async function storeImageBuffer(buffer: Buffer, size: number, userId: num
     const banned = mustBan(detections);
 
     const sha256Hash: string = calculateSHA256(buffer);
+    // The same bytes may have been uploaded before: sha256Hash is unique, so a
+    // second row is impossible and creating one used to fail the upload. The
+    // row that exists is kept, with today's verdict, which also lets an image
+    // the scan wrongly refused go through once the rule changes.
+    const existing = await prisma.fileUpload.findUnique({
+        where: { sha256Hash },
+        select: { fileName: true },
+    });
     // extension comes from the sniffed type, never from the uploaded name
-    const fileName = `${sha256Hash}.${imageType.ext}`;
-    const publicFolder = path.join(__dirname, '../../public/user-uploaded-images');
-    const publicFilePath = path.join(publicFolder, fileName);
+    const fileName = existing?.fileName ?? `${sha256Hash}.${imageType.ext}`;
+    const publicFilePath = path.join(__dirname, '../../public/user-uploaded-images', fileName);
+    const bannedFilePath = path.join(__dirname, '../../public/banned-images', fileName);
 
-    ensureDirectoryExistence(publicFilePath);
-    writeFileSync(publicFilePath, buffer);
-
+    // the file lives in exactly one of the two folders
+    const [keptPath, otherPath] = banned ? [bannedFilePath, publicFilePath] : [publicFilePath, bannedFilePath];
+    ensureDirectoryExistence(keptPath);
+    writeFileSync(keptPath, buffer);
+    fs.rmSync(otherPath, { force: true });
     if (banned) {
-        const bannedFolder = path.join(__dirname, '../../public/banned-images');
-        const bannedFilePath = path.join(bannedFolder, fileName);
-        ensureDirectoryExistence(bannedFilePath);
-        //move from public to banned
-        await moveFile(publicFilePath, bannedFilePath);
-        console.log(`Image ${sha256Hash} marked as banned due to inappropriate content.\n Moved from:${publicFilePath}\nto:${bannedFilePath}`);
+        console.log(`Image ${sha256Hash} marked as banned due to inappropriate content, stored in ${bannedFilePath}`, detections);
     }
 
-    await prisma.fileUpload.create({
-        data: {
+    await prisma.fileUpload.upsert({
+        where: { sha256Hash },
+        update: { banned },
+        create: {
             userId,
             fileName,
             fileSize: size,
@@ -262,7 +261,9 @@ router.get('/get-all', verifyToken, async (req: Request, res: Response) => {
         const userId = parseInt(req.user.id); // Asumiendo que `req.user` tiene la información del usuario autenticado
 
         const images = await prisma.fileUpload.findMany({
-            where: { userId },
+            // a refused image is not in the served folder: listing it only
+            // puts a broken thumbnail in the picker
+            where: { userId, banned: false },
             select: {
                 id: true,
                 fileName: true,
