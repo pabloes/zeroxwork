@@ -46,7 +46,7 @@ describe('welcome texts', () => {
     });
 
     it('falls back to the channel name when its id is not known', () => {
-        expect(renderWelcome('es')).toContain('#help');
+        expect(renderWelcome('es')).toContain(`#${HELP_CHANNEL_NAME}`);
         expect(renderWelcome('es', null)).not.toContain('<#');
     });
 });
@@ -69,7 +69,7 @@ describe('where to ask', () => {
         expect(pickAskChannel(lang, [help, ...generals])).toBe(idOf(lang));
     });
 
-    it.each(WELCOME_LANGS)('sends a %s reader who has not linked, and can only write in #help, to #help', (lang) => {
+    it.each(WELCOME_LANGS)('sends a %s reader who has not linked, and can only write in the help channel, there', (lang) => {
         expect(pickAskChannel(lang, [help])).toBe('id-help');
     });
 
@@ -82,13 +82,20 @@ describe('where to ask', () => {
         expect(pickAskChannel('es', [{ id: 'old', name: 'general' }])).toBe('old');
     });
 
-    it('prefers #help over a leftover #general', () => {
+    it('prefers the help channel over a leftover #general', () => {
         expect(pickAskChannel('zh', [{ id: 'old', name: 'general' }, help])).toBe('id-help');
     });
 
-    it('gives nothing when there is no channel to point at, and the text names #help instead', () => {
+    it('gives nothing when there is no channel to point at, and the text names the help channel instead', () => {
         expect(pickAskChannel('es', [{ id: 'x', name: 'projects' }])).toBeNull();
-        expect(renderWelcome('es', pickAskChannel('es', []))).toContain('#help');
+        expect(renderWelcome('es', pickAskChannel('es', []))).toContain(`#${HELP_CHANNEL_NAME}`);
+    });
+
+    it('looks for the help channel under the name it has in the server', () => {
+        // Renamed by hand from #help once, and nobody who had not linked was
+        // pointed anywhere until the code caught up.
+        expect(HELP_CHANNEL_NAME).toBe('welcoming-help');
+        expect(pickAskChannel('en', [{ id: 'old', name: 'help' }])).toBeNull();
     });
 });
 

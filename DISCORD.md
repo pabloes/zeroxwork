@@ -117,6 +117,7 @@ crash there must not take the website down with it.
 - Takes a role back only when the website says so: somebody unlinked, or a
   grant was edited in `/admin`. A role given by hand in Discord is left alone.
 - Applies roles the moment a linked user joins the server.
+- Greets whoever joins, by mention, in `#welcoming-help` (see below).
 - Mails the owner every time somebody new joins the server (see below).
 - Keeps the multilingual welcome message in the rules channel (see below).
 
@@ -226,6 +227,7 @@ because Discord answers 403 for those no matter how many times you retry.
 | `DISCORD_ROLE_CRASH_CITY_PARTICIPANT` | no | Unset means the role is simply not managed |
 | `DISCORD_ROLE_CRASH_CITY_CREATOR` | no | Same |
 | `DISCORD_LOG_CHANNEL_ID` | no | Private channel for moderation logs |
+| `DISCORD_GREET_JOINS` | no | `false` stops the greeting to whoever joins. Anything else, or unset, leaves it on |
 | `DISCORD_QUEUE_MS` | no | Default 5000 |
 | `DISCORD_FAST_PASS_MS` | no | Default 300000 |
 | `DISCORD_RECONCILE_MS` | no | Default 900000 |
@@ -236,6 +238,32 @@ because Discord answers 403 for those no matter how many times you retry.
 A role whose variable is missing is left alone entirely. That is deliberate: the
 alternative, treating it as "nobody should have this role", would strip it from
 everyone on a typo.
+
+## Greeting when somebody joins
+
+Every arrival gets one line from the bot in `#welcoming-help`, which mentions
+them: `Welcome @name 👋`, where the multilingual welcome is, and where to link
+the account. Someone who linked before joining is told their channels are about
+to appear instead. Bots joining are not greeted.
+
+It goes there because it is the one channel a newcomer can write in, so the
+ping lands them where they can answer.
+
+- Text: `bot/src/greeting.ts`. Sending: `bot/src/greeting-send.ts`, called from
+  the `guildMemberAdd` handler, before the mail and the roles.
+- English only: Discord does not say what language a member speaks when they
+  join. The buttons in `#welcome` are what answers in the other four.
+- **On by default.** `DISCORD_GREET_JOINS=false` turns it off without a deploy.
+- It never throws. No channel by that name, or no permission to write in it,
+  and there is no greeting, one line in the log channel, and the mail and the
+  roles go ahead.
+- It needs View Channel and Send Messages there, which `@everyone` has. The
+  30 s slowmode does not apply to bots.
+- One greeting per arrival, which on a raid means one ping per account, and
+  somebody who leaves and comes back is greeted again. The switch above is the
+  way out.
+- This is not Discord's own join message ("X just showed up"), which still
+  goes to `#mod-log`.
 
 ## Mail when somebody joins
 
@@ -279,7 +307,7 @@ which is who it is written for.
 The text ends by saying where to ask, and that depends on who pressed: the bot
 looks at which channels that person can write in. A linked member is sent to
 the general channel of their language; someone who has not linked yet cannot
-write there, and is sent to `#help`.
+write there, and is sent to `#welcoming-help`.
 
 To add a language, add it to `WELCOME_LANGS`, `WELCOME` and `LANG_FLAGS`, plus
 its topic in `bot/scripts/harden-server.ts`, and run that script to create its
@@ -295,17 +323,18 @@ everybody.
 |---|---|---|
 | `#welcome`, `#announcements` | everyone | admins |
 | | | `#announcements` is an announcement channel: other servers can follow it |
-| `#help` | everyone | everyone, 30 s slowmode |
+| `#welcoming-help` | everyone | everyone, 30 s slowmode |
 | General (`#🇬🇧-general`, `#🇪🇸-general`, `#🇧🇷-general`, `#🇨🇳-general`, `#🇫🇷-general`), ZEROxWORK (`#tools`, `#projects`, `#feedback`), ZEROxPLAY, voice | ZEROxMEMBER | ZEROxMEMBER |
 | `#mod-log` | staff and the bot | staff and the bot |
 
-`#help` is the only place someone without the role can write, so that a person
-who cannot get in has somewhere to say so. AutoMod blocks links there for
+`#welcoming-help` is the only place someone without the role can write, so that
+a person who cannot get in has somewhere to say so. It is also where the bot
+greets whoever joins. AutoMod blocks links there for
 anyone without ZEROxMEMBER. The flags are the ones of the website's language
 selector.
 
 Somebody who has not linked sees three channels: `#welcome`, `#announcements`
-and `#help`. The language channels were readable by everyone at first, and a
+and `#welcoming-help`. The language channels were readable by everyone at first, and a
 newcomer took five chats they could not write in for the server itself.
 
 The channels of the General and ZEROxWORK categories carry no permissions of
@@ -333,8 +362,9 @@ to get in.
   not change a permission it does not hold itself, so that one is unticked by
   hand in Server Settings → Roles.
 
-Join messages go to `#mod-log`: they are for the team, not a line in the
-members' chat every time somebody walks in.
+Discord's own join messages go to `#mod-log`: they are for the team, not a line
+in the members' chat every time somebody walks in. The bot's greeting is a
+different thing and goes to `#welcoming-help` (see above).
 
 ## AutoMod
 
@@ -356,9 +386,13 @@ and must not match. When there are real moderators, exempt their role.
 AutoMod never acts on the owner or on bots, so none of this can be tried with
 the two accounts the server has today.
 
-The bot finds `#help` and the general channels by name
+The bot finds `#welcoming-help` and the general channels by name
 (`HELP_CHANNEL_NAME`, `generalChannelName` in `bot/src/welcome.ts`). Rename one
-by hand and the welcome falls back: to the English channel, then to `#help`.
+by hand and the welcome falls back: to the English channel, then to
+`#welcoming-help`. Rename `#welcoming-help` itself and two things stop until
+the constant follows: nobody is greeted on joining, and the welcome names a
+channel that is not there. That happened once, when it was still `#help`; the
+script renames a leftover `#help` instead of creating a second channel.
 
 ## Running it
 

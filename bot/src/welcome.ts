@@ -34,14 +34,18 @@ export function generalChannelName(lang: WelcomeLang): string {
     return `${LANG_FLAGS[lang]}-general`;
 }
 
-/** The one channel anybody can write in, for whoever cannot get in yet. */
-export const HELP_CHANNEL_NAME = 'help';
+/**
+ * The one channel anybody can write in, for whoever cannot get in yet, and
+ * where the bot greets whoever joins (see greeting.ts). It is found by this
+ * name: rename the channel in Discord and this has to change with it.
+ */
+export const HELP_CHANNEL_NAME = 'welcoming-help';
 
 /**
  * Where this reader is sent to ask. Give it the channels they can write in,
  * and that decides it: a linked member gets the general channel of their
  * language (else the English one), and someone who has not linked yet, who
- * cannot write there, gets #help. The last step is the single #general of a
+ * cannot write there, gets the help channel. The last step is the single #general of a
  * server that has not been split by language.
  */
 export function pickAskChannel(

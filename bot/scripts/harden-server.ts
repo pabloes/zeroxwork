@@ -94,9 +94,9 @@ const CHANNELS: ChannelSpec[] = [
     { name: 'announcements', was: 'anuncios', tier: 0, topic: 'News. Only admins post here.', announcement: true },
     // The only place someone who has not linked can write: without it, a person
     // stuck at the door would have nowhere to say so.
-    { name: HELP_CHANNEL_NAME, tier: 1, topic: 'Trouble linking your account or getting in? Ask here, in any language.' },
+    { name: HELP_CHANNEL_NAME, was: 'help', tier: 1, topic: 'Trouble linking your account or getting in? Ask here, in any language.' },
     // A general channel per language, for members only: somebody who has not
-    // linked sees the welcome, the announcements and #help, and nothing else.
+    // linked sees the welcome, the announcements and the help channel, and nothing else.
     // They were readable by everyone at first, and a newcomer took five chats
     // they could not write in for the server itself.
     // English keeps the channel that used to be the only #general.

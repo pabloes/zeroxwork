@@ -7,6 +7,7 @@ import { planJobs } from './queue';
 import { parseWelcomeCustomId, pickAskChannel, renderWelcome } from './welcome';
 import { ensureWelcomeMessage } from './welcome-publish';
 import { sendJoinMail } from './join-mail.js';
+import { greetNewMember } from './greeting-send.js';
 import { repoWatchPass } from './repo-watch-run.js';
 
 const config = loadConfig();
@@ -163,17 +164,25 @@ client.once(Events.ClientReady, async (ready) => {
     setInterval(() => void fullReconcile().catch((e) => console.error('Reconcile failed:', e.message)), config.reconcileMs);
 });
 
-// Somebody new walked in: mail the owner, and if they had linked on the site
-// before joining, give them their roles on arrival.
+// Somebody new walked in: greet them, mail the owner, and if they had linked on
+// the site before joining, give them their roles on arrival.
 client.on(Events.GuildMemberAdd, async (member) => {
     if (member.guild.id !== config.guildId || member.user.bot) return;
+
+    const link = await prisma.discordLink
+        .findUnique({ where: { discordId: member.id }, select: { id: true } })
+        .catch(() => null);
+
+    // First, because it is the one the newcomer is waiting for, and on its
+    // own: it never throws, so it cannot cost the mail or the roles.
+    if (config.greetJoins) {
+        const notGreeted = await greetNewMember(member, Boolean(link));
+        if (notGreeted) await log(notGreeted);
+    }
 
     // The mail is for every arrival, linked or not, and it goes before the
     // roles and on its own: a dead SMTP must not cost somebody their roles,
     // and a role out of reach must not cost the notice.
-    const link = await prisma.discordLink
-        .findUnique({ where: { discordId: member.id }, select: { id: true } })
-        .catch(() => null);
 
     const mailed = await sendJoinMail({
         tag: member.user.tag,
@@ -206,7 +215,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     try {
         // What this person can write in decides where they are sent to ask:
-        // their language's channel once linked, #help before that.
+        // their language's channel once linked, the help channel before that.
         const writable = interaction.inCachedGuild()
             ? [...interaction.guild.channels.cache.values()]
                 .filter((channel) => channel.type === ChannelType.GuildText

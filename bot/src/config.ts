@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import { resolveRoleIds } from '../../backend/src/constants/discord-roles';
 import { DEFAULT_MODEL } from './devlog.js';
 import { WEEK_MS } from './repo-watch.js';
+import { greetJoinsFromEnv } from './greeting.js';
 
 // the bot runs as its own CapRover app, so it reads its own .env in development
 dotenv.config();
@@ -30,6 +31,8 @@ export interface BotConfig {
     guildId: string;
     roleIds: Map<string, string>;
     logChannelId: string | null;
+    /** greet whoever joins in the help channel; on unless DISCORD_GREET_JOINS is "false" */
+    greetJoins: boolean;
     /** how often to drain the queue the website writes to */
     queueMs: number;
     /** how often to pick up links changed since the last sync */
@@ -62,6 +65,7 @@ export function loadConfig(): BotConfig {
         guildId: requireEnv('DISCORD_GUILD_ID'),
         roleIds,
         logChannelId: optionalEnv('DISCORD_LOG_CHANNEL_ID'),
+        greetJoins: greetJoinsFromEnv(),
         queueMs: Number(process.env.DISCORD_QUEUE_MS ?? 5_000),
         fastPassMs: Number(process.env.DISCORD_FAST_PASS_MS ?? 300_000),
         reconcileMs: Number(process.env.DISCORD_RECONCILE_MS ?? 900_000),
